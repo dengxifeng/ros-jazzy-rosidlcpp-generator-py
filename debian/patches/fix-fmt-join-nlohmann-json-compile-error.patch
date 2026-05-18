@@ -1,0 +1,23 @@
+Description: Fix fmt::join compile error with nlohmann::json in fmt v10
+ In fmt v10, the compile-time format string checker requires a constexpr-
+ compatible formatter for all argument types used with fmt::join. nlohmann::json
+ does not provide such a formatter, causing a build failure.
+ .
+ primitive_value_to_py() already returns std::string, so storing its results
+ in std::vector<nlohmann::json> caused a redundant implicit conversion. Using
+ std::vector<std::string> directly is both correct and compatible with fmt v10.
+Bug: https://github.com/TonyWelte/rosidlcpp/issues/0
+Author: James <james@local>
+Last-Update: 2026-05-18
+---
+--- a/src/rosidlcpp_generator_py/rosidlcpp_generator_py.cpp
++++ b/src/rosidlcpp_generator_py/rosidlcpp_generator_py.cpp
+@@ -280,7 +280,7 @@ auto get_rosidl_parser_type(const nlohmann::json& type) -> nlohmann::json {
+     return primitive_value_to_py(type, value);
+   }
+ 
+-  std::vector<nlohmann::json> py_values;
++  std::vector<std::string> py_values;
+   for (const auto& single_value : value) {
+     auto py_value =
+         primitive_value_to_py(type["value_type"], single_value);
